@@ -23,6 +23,7 @@ import vidyullekha.keyboard.latin.common.Constants
 import vidyullekha.keyboard.latin.define.DebugFlags
 import vidyullekha.keyboard.latin.settings.Settings
 import vidyullekha.keyboard.latin.utils.Log
+import vidyullekha.keyboard.latin.utils.ResourceUtils
 import vidyullekha.keyboard.latin.utils.sumOf
 import org.xmlpull.v1.XmlPullParser
 
@@ -242,9 +243,10 @@ open class KeyboardBuilder<KP : KeyboardParams>(protected val mContext: Context,
 
     private fun endKeyboard() {
         mParams.removeRedundantPopupKeys()
-        if (!mParams.mId.element.isEmojiLayout) return
+        if (!mParams.mId.element.isEmojiLayout && !mParams.mId.element.takesFunctionalKeys) return
         val actualHeight = mCurrentY - mParams.mVerticalGap + mParams.mBottomPadding
-        mParams.mOccupiedHeight = mParams.mOccupiedHeight.coerceAtLeast(actualHeight)
+        val maxHeight = maxOf(mParams.mOccupiedHeight, ResourceUtils.getMaxKeyboardHeight(mResources))
+        mParams.mOccupiedHeight = mParams.mOccupiedHeight.coerceAtLeast(actualHeight).coerceAtMost(maxHeight)
     }
 
     private fun addKeysToParams() {

@@ -9,6 +9,7 @@ import android.view.Gravity
 import vidyullekha.keyboard.keyboard.KeyboardActionListener
 import vidyullekha.keyboard.keyboard.KeyboardTheme
 import vidyullekha.keyboard.latin.BuildConfig
+import vidyullekha.keyboard.latin.brahmic.BrahmicInputMode
 import vidyullekha.keyboard.latin.common.Constants.Separators
 import vidyullekha.keyboard.latin.common.Constants.Subtype.ExtraValue
 import vidyullekha.keyboard.latin.utils.LayoutType
@@ -75,7 +76,7 @@ object Defaults {
     const val PREF_KEY_USE_PERSONALIZED_DICTS = true
     const val PREF_KEY_USE_DOUBLE_SPACE_PERIOD = true
     const val PREF_BLOCK_POTENTIALLY_OFFENSIVE = true
-    const val PREF_SHOW_LANGUAGE_SWITCH_KEY = false
+    const val PREF_SHOW_LANGUAGE_SWITCH_KEY = true
     const val PREF_LANGUAGE_SWITCH_KEY = "internal"
     const val PREF_SHOW_EMOJI_KEY = false
     const val PREF_SHOW_DPAD_KEY = true
@@ -113,7 +114,8 @@ object Defaults {
     const val PREF_AUTOSPACE_BEFORE_GESTURE_TYPING = true
     const val PREF_SHIFT_REMOVES_AUTOSPACE = false
     const val PREF_ALWAYS_INCOGNITO_MODE = false
-    const val PREF_BRAHMIC_INPUT_MODE = 0
+    @JvmField
+    val PREF_BRAHMIC_INPUT_MODE = BrahmicInputMode.CONTEXTUAL.ordinal
     const val PREF_BRAHMIC_AYOGAVAHA_STRIP_VIRAMA = false
     const val PREF_BRAHMIC_NUKTA_PART_OF_CONSONANT = true
     const val PREF_BRAHMIC_VOWEL_LABELS = false
@@ -146,7 +148,7 @@ object Defaults {
     const val PREF_LOCALIZED_NUMBER_ROW = true
     const val PREF_SHOW_NUMBER_ROW_HINTS = false
     const val PREF_CUSTOM_CURRENCY_KEY = ""
-    const val PREF_SHOW_HINTS = true
+    const val PREF_SHOW_HINTS = false
     const val PREF_POPUP_KEYS_ORDER = POPUP_KEYS_ORDER_DEFAULT
     const val PREF_POPUP_KEYS_HINT_ORDER = POPUP_KEYS_LABEL_DEFAULT
     const val PREF_SHOW_POPUP_HINTS = false
@@ -157,7 +159,7 @@ object Defaults {
     const val PREF_TOUCHPAD_SENSITIVITY = 50
     const val PREF_TOUCHPAD_EDGE_SCROLL = true
     const val PREF_ENABLE_CLIPBOARD_HISTORY = true
-    const val PREF_CLIPBOARD_HISTORY_RETENTION_TIME = 10 // minutes
+    const val PREF_CLIPBOARD_HISTORY_RETENTION_TIME = 30 // minutes
     const val PREF_CLIPBOARD_HISTORY_PINNED_FIRST = true
     const val PREF_CLIPBOARD_USE_FILES = true
     const val PREF_CLIPBOARD_FILES_SIZE_LIMIT = 20 // megabytes
@@ -183,6 +185,7 @@ object Defaults {
     const val PREF_ABC_AFTER_NUMPAD_SPACE = false
     const val PREF_REMOVE_REDUNDANT_POPUPS = false
     const val PREF_SPACE_BAR_TEXT = ""
+    const val PREF_SPACEBAR_HEIGHT_SCALE = 1.0f
     const val PREF_TIMESTAMP_FORMAT = "yyyy-MM-dd HH:mm:ss"
     const val PREF_RECENT_EMOJIS = ""
     const val PREF_LAST_SHOWN_EMOJI_CATEGORY_PAGE_ID = 0
@@ -194,7 +197,7 @@ object Defaults {
     const val PREF_USER_COLORS = "[]"
     const val PREF_USER_MORE_COLORS = 0
     const val PREF_USER_ALL_COLORS = ""
-    const val PREF_SAVE_SUBTYPE_PER_APP = false
+    const val PREF_SAVE_SUBTYPE_PER_APP = true
     const val PREF_SPELLCHECK_SUGGEST = true
     const val PREF_SHOW_ONLY_TOOLBAR_WITH_HARDWARE_KEYBOARD = false
 }

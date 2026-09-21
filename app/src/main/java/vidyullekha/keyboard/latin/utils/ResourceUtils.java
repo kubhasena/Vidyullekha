@@ -76,11 +76,30 @@ public final class ResourceUtils {
         return (int)(defaultKeyboardHeight * settingsValues.mKeyboardHeightScale);
     }
 
+    /** Extra-row alphabet layouts share this IME height relative to the 4-row box. */
+    public static final float TALL_KEYBOARD_HEIGHT_SCALE = 1.16f;
+
+    /** 4-row IME box from appearance settings only: no number row, no layout. */
+    public static int getFourRowKeyboardHeight(Resources res, SettingsValues settingsValues) {
+        return (int) (getDefaultKeyboardHeight(res, false) * settingsValues.mKeyboardHeightScale);
+    }
+
+    /** Functional bottom-row height in px: four-row box / (4 / bottom-row scale). Layout-independent. */
+    public static int getPinnedBottomRowHeight(Resources res, SettingsValues settingsValues) {
+        final float k = Math.max(3f, Math.min(7f, 4f / settingsValues.mBottomRowScale));
+        return Math.max(1, Math.round(getFourRowKeyboardHeight(res, settingsValues) / k));
+    }
+
+    public static int getMaxKeyboardHeight(final Resources res) {
+        final DisplayMetrics dm = res.getDisplayMetrics();
+        return (int) res.getFraction(
+                R.fraction.config_max_keyboard_height, dm.heightPixels, dm.heightPixels);
+    }
+
     public static int getDefaultKeyboardHeight(final Resources res, final boolean showsNumberRow) {
         final DisplayMetrics dm = res.getDisplayMetrics();
         final float keyboardHeight = res.getDimension(R.dimen.config_default_keyboard_height) * (showsNumberRow ? 1.33f : 1f);
-        final float maxKeyboardHeight = res.getFraction(
-                R.fraction.config_max_keyboard_height, dm.heightPixels, dm.heightPixels);
+        final float maxKeyboardHeight = getMaxKeyboardHeight(res);
         float minKeyboardHeight = res.getFraction(
                 R.fraction.config_min_keyboard_height, dm.heightPixels, dm.heightPixels);
         if (minKeyboardHeight < 0.0f) {

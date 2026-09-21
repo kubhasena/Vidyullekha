@@ -17,6 +17,7 @@ import vidyullekha.keyboard.keyboard.internal.keyboard_parser.floris.TextKeyData
 import vidyullekha.keyboard.latin.brahmic.BrahmicInputMode
 import vidyullekha.keyboard.latin.brahmic.BrahmicUiState
 import vidyullekha.keyboard.latin.brahmic.BrahmicVowelRemap
+import vidyullekha.keyboard.latin.common.Constants
 import vidyullekha.keyboard.latin.common.isEmoji
 import vidyullekha.keyboard.latin.define.DebugFlags
 import vidyullekha.keyboard.latin.settings.Settings
@@ -26,6 +27,8 @@ import vidyullekha.keyboard.latin.utils.POPUP_KEYS_NUMBER
 import vidyullekha.keyboard.latin.utils.replaceFirst
 import vidyullekha.keyboard.latin.utils.splitAt
 import vidyullekha.keyboard.latin.utils.sumOf
+import kotlin.math.abs
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -219,29 +222,57 @@ class KeyboardParser(private val params: KeyboardParams, private val context: Co
         // adjust last normal row key widths to be aligned with row above, assuming a reasonably close-to-default alpha / symbol layout
         // like in original layouts, e.g. for nordic and swiss layouts
         val element = params.mId.element
-        if (!element.takesFunctionalKeys || bassKeyParams.size < 3 || bassKeyParams.last().isNotEmpty())
-            return keysInRows
-        val lastNormalRow = bassKeyParams[bassKeyParams.lastIndex - 1]
-        val rowAboveLast = bassKeyParams[bassKeyParams.lastIndex - 2]
-        val lastNormalRowKeyWidth = lastNormalRow.first().mWidth
-        val rowAboveLastNormalRowKeyWidth = rowAboveLast.first().mWidth
-        if (lastNormalRowKeyWidth <= rowAboveLastNormalRowKeyWidth + 0.0001f // no need
-            || lastNormalRowKeyWidth / rowAboveLastNormalRowKeyWidth > 1.1f // don't resize on large size difference
-            || lastNormalRow.any { it.isSpacer } || rowAboveLast.any { it.isSpacer } // annoying to deal with, and probably no resize wanted anyway
-            || lastNormalRow.any { it.mWidth != lastNormalRowKeyWidth } || rowAboveLast.any { it.mWidth != rowAboveLastNormalRowKeyWidth })
-            return keysInRows
-        val numberOfKeysInLast = lastNormalRow.count { it.mBackgroundType == Key.BACKGROUND_TYPE_NORMAL }
-        val widthBefore = numberOfKeysInLast * lastNormalRowKeyWidth
-        val widthAfter = numberOfKeysInLast * rowAboveLastNormalRowKeyWidth
-        val spacerWidth = (widthBefore - widthAfter) / 2
-        // resize keys
-        lastNormalRow.forEach { if (it.mBackgroundType == Key.BACKGROUND_TYPE_NORMAL) it.mWidth = rowAboveLastNormalRowKeyWidth }
-        // add spacers
-        val lastNormalFullRow = keysInRows[keysInRows.lastIndex - 1]
-        lastNormalFullRow.add(lastNormalFullRow.indexOfFirst { it == lastNormalRow.first() }, KeyParams.newSpacer(params, spacerWidth))
-        lastNormalFullRow.add(lastNormalFullRow.indexOfLast { it == lastNormalRow.last() } + 1, KeyParams.newSpacer(params, spacerWidth))
-
+        if (element.takesFunctionalKeys && bassKeyParams.size >= 3 && bassKeyParams.last().isEmpty()) {
+            val lastNormalRow = bassKeyParams[bassKeyParams.lastIndex - 1]
+            val rowAboveLast = bassKeyParams[bassKeyParams.lastIndex - 2]
+            val lastNormalRowKeyWidth = lastNormalRow.first().mWidth
+            val rowAboveLastNormalRowKeyWidth = rowAboveLast.first().mWidth
+            if (lastNormalRowKeyWidth > rowAboveLastNormalRowKeyWidth + 0.0001f
+                && lastNormalRowKeyWidth / rowAboveLastNormalRowKeyWidth <= 1.1f
+                && lastNormalRow.none { it.isSpacer } && rowAboveLast.none { it.isSpacer }
+                && lastNormalRow.all { it.mWidth == lastNormalRowKeyWidth }
+                && rowAboveLast.all { it.mWidth == rowAboveLastNormalRowKeyWidth }
+            ) {
+                val numberOfKeysInLast = lastNormalRow.count { it.mBackgroundType == Key.BACKGROUND_TYPE_NORMAL }
+                val widthBefore = numberOfKeysInLast * lastNormalRowKeyWidth
+                val widthAfter = numberOfKeysInLast * rowAboveLastNormalRowKeyWidth
+                val spacerWidth = (widthBefore - widthAfter) / 2
+                lastNormalRow.forEach { if (it.mBackgroundType == Key.BACKGROUND_TYPE_NORMAL) it.mWidth = rowAboveLastNormalRowKeyWidth }
+                val lastNormalFullRow = keysInRows[keysInRows.lastIndex - 1]
+                lastNormalFullRow.add(lastNormalFullRow.indexOfFirst { it == lastNormalRow.first() }, KeyParams.newSpacer(params, spacerWidth))
+                lastNormalFullRow.add(lastNormalFullRow.indexOfLast { it == lastNormalRow.last() } + 1, KeyParams.newSpacer(params, spacerWidth))
+            }
+        }
+        keysInRows.forEach { centerSpacebar(it) }
         return keysInRows
+    }
+
+    /**
+     * Keeps the space key centered by moving width from the heavier side of the row to the
+     * lighter side. Extra keys such as language switch only appear on one side and would otherwise
+     * shove the bar off-center. Keys on the heavy side are never shrunk below the default key width.
+     */
+    private fun centerSpacebar(row: ArrayList<KeyParams>) {
+        val spaceIndex = row.indexOfFirst { !it.isSpacer && it.mCode == Constants.CODE_SPACE }
+        if (spaceIndex < 0) return
+        val leftKeys = row.subList(0, spaceIndex).filter { !it.isSpacer }
+        val rightKeys = row.subList(spaceIndex + 1, row.size).filter { !it.isSpacer }
+        if (leftKeys.isEmpty() || rightKeys.isEmpty()) return
+        val left = row.take(spaceIndex).sumOf { it.mWidth }
+        val right = row.drop(spaceIndex + 1).sumOf { it.mWidth }
+        val transfer = abs(left - right) / 2f
+        if (transfer < 0.001f) return
+        val heavy = if (left > right) leftKeys else rightKeys
+        val light = if (left > right) rightKeys else leftKeys
+        val heavySum = heavy.sumOf { it.mWidth }
+        val lightSum = light.sumOf { it.mWidth }
+        val available = heavySum - heavy.size * params.mDefaultKeyWidth
+        val actual = min(transfer, available)
+        if (actual <= 0.001f || heavySum < 0.001f || lightSum < 0.001f) return
+        val heavyFactor = (heavySum - actual) / heavySum
+        val lightFactor = (lightSum + actual) / lightSum
+        heavy.forEach { it.mWidth *= heavyFactor }
+        light.forEach { it.mWidth *= lightFactor }
     }
 
     /**

@@ -354,7 +354,7 @@ public class KeyboardView extends View {
             @NonNull final Drawable background) {
         final int keyWidth = key.getDrawWidth();
         final int keyHeight = key.getHeight();
-        final int bgWidth, bgHeight, bgX, bgY;
+        int bgWidth, bgHeight, bgX, bgY;
         if (key.needsToKeepBackgroundAspectRatio(mDefaultKeyLabelFlags)
                 // HACK: To disable expanding normal/functional key background.
                 && !key.hasCustomActionLabel()) {
@@ -368,6 +368,14 @@ public class KeyboardView extends View {
             bgHeight = keyHeight + padding.top + padding.bottom;
             bgY = -padding.top;
             bgX = -padding.left;
+        }
+        if (key.getBackgroundType() == Key.BACKGROUND_TYPE_SPACEBAR) {
+            final float scale = Math.min(1f, Math.max(0.25f, Settings.getValues().mSpacebarHeightScale));
+            if (scale < 1f) {
+                final int visibleHeight = Math.max(1, Math.round(bgHeight * scale));
+                bgY += (bgHeight - visibleHeight) / 2;
+                bgHeight = visibleHeight;
+            }
         }
         background.setBounds(0, 0, bgWidth, bgHeight);
         canvas.translate(bgX, bgY);
