@@ -1,0 +1,5 @@
+* Rebrand as Vidyullekha with custom logo and Brahmic script support
+* Add contextual vowel/matra swapping and phonetic typing styles for Brahmic scripts
+* Preserve literal Brahmic text when pasting from clipboard or inserting emoji search / timestamps
+* Add version-resilient Backup & Restore with category selection on the main Settings screen
+* Calibrate default keyboard height, row spacing, bottom row scale, and label/hint sizing to match Gboard proportions
