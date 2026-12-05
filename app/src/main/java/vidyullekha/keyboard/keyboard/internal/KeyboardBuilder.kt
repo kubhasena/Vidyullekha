@@ -110,19 +110,25 @@ open class KeyboardBuilder<KP : KeyboardParams>(protected val mContext: Context,
         return Keyboard(mParams)
     }
 
-    // determine key size and positions using relative width and height
+    // Place rows from the screen bottom up so rounding in content rows cannot move the spacebar.
+    // Start one vertical gap below the bottom padding because each row slot includes its gap.
     private fun determineAbsoluteValues() {
-        var currentY = mParams.mTopPadding.toFloat()
-        for (row in keysInRows) {
+        var currentY = (mParams.mOccupiedHeight - mParams.mBottomPadding + mParams.mVerticalGap).toFloat()
+        for (row in keysInRows.asReversed()) {
             if (row.isEmpty()) continue
+            val rowHeight = row.first().let { key ->
+                if (key.mHeight == 0f) key.mHeight = mParams.mDefaultRowHeight
+                key.mHeight * mParams.mBaseHeight
+            }
+            currentY -= rowHeight
             var currentX = mParams.mLeftPadding.toFloat()
             row.forEach {
                 it.setAbsoluteDimensions(currentX, currentY)
+                it.mAbsoluteHeight = rowHeight
                 if (DebugFlags.DEBUG_ENABLED)
                     Log.d(TAG, "setting size and position for ${it.mLabel ?: it.mIconName}, ${it.mCode}: x ${currentX.toInt()}, w ${it.mAbsoluteWidth.toInt()}")
                 currentX += it.mAbsoluteWidth
             }
-            currentY += row.first().mAbsoluteHeight
         }
     }
 

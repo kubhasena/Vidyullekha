@@ -6,10 +6,11 @@ import android.content.Context
 import android.view.View
 import android.widget.FrameLayout
 import androidx.recyclerview.widget.RecyclerView
-import vidyullekha.keyboard.keyboard.internal.KeyboardParams
 import vidyullekha.keyboard.latin.R
 import vidyullekha.keyboard.latin.settings.Settings
 import vidyullekha.keyboard.latin.utils.ResourceUtils
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 class ClipboardLayoutParams(ctx: Context) {
 
@@ -21,23 +22,24 @@ class ClipboardLayoutParams(ctx: Context) {
     init {
         val res = ctx.resources
         val sv = Settings.getValues()
-        val defaultKeyboardHeight = ResourceUtils.getSecondaryKeyboardHeight(res, sv)
+        val imeHeight = ResourceUtils.getSecondaryKeyboardHeight(ctx, sv)
+        val compact = ResourceUtils.getCompactKeyboardHeight(res, sv)
         val defaultKeyboardWidth = ResourceUtils.getKeyboardWidth(ctx, sv)
 
         keyVerticalGap = (res.getFraction(R.fraction.config_key_vertical_gap_holo,
-            defaultKeyboardHeight, defaultKeyboardHeight) * sv.mKeyGapScale).toInt()
+            compact, compact) * sv.mKeyGapScale).toInt()
         keyHorizontalGap = (res.getFraction(R.fraction.config_key_horizontal_gap_holo,
             defaultKeyboardWidth, defaultKeyboardWidth) * sv.mKeyGapScale).toInt()
         val bottomPadding = (res.getFraction(R.fraction.config_keyboard_bottom_padding_holo,
-                defaultKeyboardHeight, defaultKeyboardHeight) * sv.mBottomPaddingScale).toInt()
+                compact, compact) * sv.mBottomPaddingScale).toInt()
         val topPadding = res.getFraction(R.fraction.config_keyboard_top_padding_holo,
-                defaultKeyboardHeight, defaultKeyboardHeight).toInt()
-
-        val rowCount = KeyboardParams.DEFAULT_KEYBOARD_ROWS + if (sv.mShowsNumberRow) 1 else 0
-        bottomRowKeyboardHeight = (defaultKeyboardHeight - bottomPadding - topPadding) / rowCount - keyVerticalGap / 2
-        // height calculation is not good enough, probably also because keyboard top padding might be off by a pixel (see KeyboardParser)
-        val offset = 1.25f * res.displayMetrics.density * sv.mKeyboardHeightScale
-        listHeight = defaultKeyboardHeight - bottomRowKeyboardHeight - bottomPadding + offset.toInt()
+                compact, compact).toInt()
+        val compactBase = compact - bottomPadding - topPadding + keyVerticalGap
+        val pin = ResourceUtils.getPinnedBottomRowHeight(compactBase, sv.mBottomRowScale)
+        val bottomStrip = pin + bottomPadding - keyVerticalGap
+        bottomRowKeyboardHeight = max(1, pin - keyVerticalGap)
+        val offset = (1.25f * res.displayMetrics.density * sv.mKeyboardHeightScale).roundToInt()
+        listHeight = imeHeight - bottomStrip + offset
     }
 
     fun setListProperties(recycler: RecyclerView) {

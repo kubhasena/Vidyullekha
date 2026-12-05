@@ -5,39 +5,43 @@
  */
 package vidyullekha.keyboard.keyboard.emoji
 
-import android.content.res.Resources
+import android.content.Context
 import android.view.View
 import android.widget.LinearLayout
 import androidx.viewpager2.widget.ViewPager2
-import vidyullekha.keyboard.keyboard.internal.KeyboardParams
 import vidyullekha.keyboard.latin.R
 import vidyullekha.keyboard.latin.settings.Settings
 import vidyullekha.keyboard.latin.utils.ResourceUtils
+import kotlin.math.max
+import kotlin.math.roundToInt
 
-internal class EmojiLayoutParams(res: Resources) {
+internal class EmojiLayoutParams(context: Context) {
     private val emojiListBottomMargin: Int
     val emojiKeyboardHeight: Int
     private val emojiCategoryPageIdViewHeight: Int
     val bottomRowKeyboardHeight: Int
 
     init {
+        val res = context.resources
         val sv = Settings.getValues()
-        val defaultKeyboardHeight = ResourceUtils.getSecondaryKeyboardHeight(res, sv)
+        val imeHeight = ResourceUtils.getSecondaryKeyboardHeight(context, sv)
+        val compact = ResourceUtils.getCompactKeyboardHeight(res, sv)
 
         val keyVerticalGap = (res.getFraction(R.fraction.config_key_vertical_gap_holo,
-            defaultKeyboardHeight, defaultKeyboardHeight) * sv.mKeyGapScale).toInt()
+            compact, compact) * sv.mKeyGapScale).toInt()
         val bottomPadding = (res.getFraction(R.fraction.config_keyboard_bottom_padding_holo,
-            defaultKeyboardHeight, defaultKeyboardHeight) * sv.mBottomPaddingScale).toInt()
+            compact, compact) * sv.mBottomPaddingScale).toInt()
         val topPadding = res.getFraction(R.fraction.config_keyboard_top_padding_holo,
-            defaultKeyboardHeight, defaultKeyboardHeight).toInt()
-
-        val rowCount = KeyboardParams.DEFAULT_KEYBOARD_ROWS + if (sv.mShowsNumberRow) 1 else 0
-        bottomRowKeyboardHeight = (defaultKeyboardHeight - bottomPadding - topPadding) / rowCount - keyVerticalGap / 2
+            compact, compact).toInt()
+        val compactBase = compact - bottomPadding - topPadding + keyVerticalGap
+        val pin = ResourceUtils.getPinnedBottomRowHeight(compactBase, sv.mBottomRowScale)
+        val bottomStrip = pin + bottomPadding - keyVerticalGap
+        bottomRowKeyboardHeight = max(1, pin - keyVerticalGap)
 
         val pageIdHeight = res.getDimension(R.dimen.config_emoji_category_page_id_height)
         emojiCategoryPageIdViewHeight = pageIdHeight.toInt()
-        val offset = 1.25f * res.displayMetrics.density * sv.mKeyboardHeightScale // like ClipboardLayoutParams
-        val emojiListHeight = defaultKeyboardHeight - bottomRowKeyboardHeight - bottomPadding + (offset.toInt())
+        val offset = (1.25f * res.displayMetrics.density * sv.mKeyboardHeightScale).roundToInt()
+        val emojiListHeight = imeHeight - bottomStrip + offset
         emojiListBottomMargin = 0
         emojiKeyboardHeight = emojiListHeight - emojiCategoryPageIdViewHeight - emojiListBottomMargin
     }

@@ -65,7 +65,7 @@ public class KeyboardView extends View {
     private final Rect mKeyBackgroundPadding = new Rect();
     private static final float KET_TEXT_SHADOW_RADIUS_DISABLED = -1.0f;
     private final Colors mColors;
-    private float mKeyScaleForText;
+    protected float mKeyScaleForText;
     protected float mFontSizeMultiplier;
     protected float mHintFontSizeMultiplier;
 
@@ -186,10 +186,29 @@ public class KeyboardView extends View {
 
         mKeyboard = keyboard;
         mKeyScaleForText = (float) Math.sqrt(1 / Settings.getValues().mKeyboardHeightScale);
-        int scale = Math.min(2 * keyboard.mMostCommonKeyWidth, keyboard.mMostCommonKeyHeight - keyboard.mVerticalGap);
-        int scaledKeySize = (int) (scale * mKeyScaleForText);
+        final int actualKeyHeight = Math.min(2 * keyboard.mMostCommonKeyWidth, keyboard.mMostCommonKeyHeight - keyboard.mVerticalGap);
+        final int letterBaseHeight;
+        final int labelBaseHeight;
+        if (keyboard.mCompactKeyHeight > 0
+                && !(this instanceof PopupKeysKeyboardView)
+                && !(this instanceof EmojiPageKeyboardView)) {
+            final int refHeight = Math.min(2 * keyboard.mMostCommonKeyWidth, keyboard.mCompactKeyHeight);
+            letterBaseHeight = computeEffectiveLetterKeyHeight(actualKeyHeight, refHeight);
+            labelBaseHeight = refHeight;
+        } else {
+            letterBaseHeight = actualKeyHeight;
+            labelBaseHeight = actualKeyHeight;
+        }
+        int scaledKeySize = (int) (letterBaseHeight * mKeyScaleForText);
         mKeyDrawParams.updateParams(scaledKeySize, mKeyVisualAttributes);
         mKeyDrawParams.updateParams(scaledKeySize, keyboard.mKeyVisualAttributes);
+        if (labelBaseHeight != letterBaseHeight) {
+            final KeyDrawParams labelParams = new KeyDrawParams();
+            final int scaledLabelSize = (int) (labelBaseHeight * mKeyScaleForText);
+            labelParams.updateParams(scaledLabelSize, mKeyVisualAttributes);
+            labelParams.updateParams(scaledLabelSize, keyboard.mKeyVisualAttributes);
+            mKeyDrawParams.mLabelSize = labelParams.mLabelSize;
+        }
         invalidateAllKeys();
         requestLayout();
         mFontSizeMultiplier = mKeyboard.mId.getElement().isEmojiLayout()
@@ -197,6 +216,16 @@ public class KeyboardView extends View {
                 ? (Settings.getValues().mEmojiKeyFit ? 1 : Settings.getValues().mFontSizeMultiplierEmoji)
                 : Settings.getValues().mFontSizeMultiplier;
         mHintFontSizeMultiplier = Settings.getValues().mHintFontSizeMultiplier;
+    }
+
+    static int computeEffectiveLetterKeyHeight(final int actualKeyHeight, final int compactKeyHeight) {
+        if (compactKeyHeight <= 0) {
+            return actualKeyHeight;
+        }
+        if (actualKeyHeight >= compactKeyHeight) {
+            return compactKeyHeight;
+        }
+        return (int) Math.round(compactKeyHeight * Math.sqrt((double) actualKeyHeight / compactKeyHeight));
     }
 
     /**
@@ -471,7 +500,7 @@ public class KeyboardView extends View {
             paint.setTextSize(key.selectHintTextSize(params) * mHintFontSizeMultiplier);
             paint.setColor(key.selectHintTextColor(params));
             // TODO: Should add a way to specify type face for hint letters
-            paint.setTypeface(KeyboardTypeface.resolve(hintLabel, Typeface.DEFAULT_BOLD));
+            paint.setTypeface(KeyboardTypeface.resolve(hintLabel, Typeface.DEFAULT));
             blendAlpha(paint, params.mAnimAlpha);
             final float labelCharHeight = TypefaceUtils.getReferenceCharHeight(paint);
             final float labelCharWidth = TypefaceUtils.getReferenceCharWidth(paint);

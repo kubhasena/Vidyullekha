@@ -230,6 +230,49 @@
     <string name="backup_restore_title">Backup and restore</string>
     <!-- Message for backup and restore dialog -->
     <string name="backup_restore_message">Save or load from file. Warning: restore will overwrite existing data</string>
+    <!-- Export section title in backup and restore screen -->
+    <string name="backup_export_title">Export setup</string>
+    <!-- Export section description -->
+    <string name="backup_export_summary">Choose what to include in a portable backup file to move across devices or app builds.</string>
+    <!-- Import section title in backup and restore screen -->
+    <string name="backup_import_title">Import setup</string>
+    <!-- Import section description -->
+    <string name="backup_import_summary">Restore settings, layouts, themes, dictionaries, or clipboard history from a backup file.</string>
+    <!-- Backup category: settings and themes -->
+    <string name="backup_category_settings">Settings &amp; themes</string>
+    <string name="backup_category_settings_summary">Preferences, enabled languages, Brahmic typing mode, toolbar, and custom colors</string>
+    <!-- Backup category: custom layouts -->
+    <string name="backup_category_layouts">Custom layouts</string>
+    <string name="backup_category_layouts_summary">User-created and imported keyboard layouts</string>
+    <!-- Backup category: fonts and backgrounds -->
+    <string name="backup_category_appearance">Fonts &amp; backgrounds</string>
+    <string name="backup_category_appearance_summary">Custom keyboard font, emoji font, and background images</string>
+    <!-- Backup category: dictionaries and learned words -->
+    <string name="backup_category_dictionaries">Dictionaries &amp; learned words</string>
+    <string name="backup_category_dictionaries_summary">Imported user dictionaries, word history, and suggestion blacklists</string>
+    <!-- Backup category: clipboard history -->
+    <string name="backup_category_clipboard">Clipboard history</string>
+    <string name="backup_category_clipboard_summary">Saved and pinned clips along with cached clipboard attachments</string>
+    <!-- Export button label -->
+    <string name="button_export_backup">Export backup</string>
+    <!-- Import button label -->
+    <string name="button_import_backup">Import backup</string>
+    <!-- Toast shown when backup export succeeds -->
+    <string name="backup_saved">Backup exported</string>
+    <!-- Title of restore confirmation dialog -->
+    <string name="backup_restore_dialog_title">Restore backup</string>
+    <!-- Metadata line inside restore confirmation dialog -->
+    <string name="backup_restore_info">Exported from %1$s (%2$s) on %3$s</string>
+    <!-- Warning shown when importing a backup created by a newer app/format version -->
+    <string name="backup_newer_version_warning">This backup was created by a newer version of Vidyullekha. Unknown or incompatible settings will be skipped safely.</string>
+    <!-- Warning shown before overwriting selected categories -->
+    <string name="backup_restore_overwrite_warning">Selected categories will overwrite your current data on this app.</string>
+    <!-- Message when backup is restored with some skipped incompatible entries -->
+    <string name="backup_restored_with_skipped">Backup restored (%d incompatible or unknown setting entries skipped)</string>
+    <!-- Message when backup file cannot be read -->
+    <string name="backup_invalid_file">Could not read backup file: %s</string>
+    <!-- Prompt when no category is checked -->
+    <string name="backup_select_at_least_one">Select at least one category</string>
     <!-- Error message for backup -->
     <string name="backup_error">Backup error: %s</string>
     <!-- Error message for restore, %s is replaced by the error message -->

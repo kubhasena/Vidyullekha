@@ -69,6 +69,21 @@ object LayoutParser {
         return parseSimpleString(content)
     }
 
+    /**
+     * Alphabet letter/number rows for IME height: main layout rows, plus the number row when it
+     * will be prepended. Excludes the functional spacebar row.
+     */
+    @JvmStatic
+    fun alphabetContentRowCount(context: Context, layoutName: String, showsNumberRow: Boolean): Int {
+        val rows = try {
+            parseRawLayout(LayoutType.MAIN, layoutName, context).size
+        } catch (e: Exception) {
+            Log.w(TAG, "could not count rows for $layoutName", e)
+            KeyboardParams.DEFAULT_KEYBOARD_ROWS - 1
+        }
+        return if (showsNumberRow) rows + 1 else rows
+    }
+
     fun parseLayout(layoutType: LayoutType, params: KeyboardParams, context: Context): MutableList<MutableList<KeyData>> {
         if (layoutType == LayoutType.FUNCTIONAL && !params.mId.element.takesFunctionalKeys)
             return mutableListOf(mutableListOf()) // no functional keys

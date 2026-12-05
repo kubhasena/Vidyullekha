@@ -72,6 +72,13 @@ public interface KeyboardActionListener {
      */
     void onTextInput(String text);
 
+    /**
+     * Sends a literal string of characters to the listener without input rewriting (e.g. paste).
+     *
+     * @param text the string of characters to be inserted verbatim.
+     */
+    void onLiteralTextInput(String text);
+
     /** sends content (URI and description) */
     void onContent(InputContentInfoCompat content);
 
@@ -145,6 +152,8 @@ public interface KeyboardActionListener {
         public void onCodeInput(int primaryCode, int x, int y, boolean isKeyRepeat) {}
         @Override
         public void onTextInput(String text) {}
+        @Override
+        public void onLiteralTextInput(String text) {}
         @Override
         public void onContent(InputContentInfoCompat content) {}
         @Override

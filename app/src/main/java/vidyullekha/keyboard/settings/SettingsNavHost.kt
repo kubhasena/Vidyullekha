@@ -19,6 +19,7 @@ import vidyullekha.keyboard.latin.settings.getTransitionAnimationScale
 import vidyullekha.keyboard.settings.screens.AboutScreen
 import vidyullekha.keyboard.settings.screens.AdvancedSettingsScreen
 import vidyullekha.keyboard.settings.screens.AppearanceScreen
+import vidyullekha.keyboard.settings.screens.BackupRestoreScreen
 import vidyullekha.keyboard.settings.screens.ColorsScreen
 import vidyullekha.keyboard.settings.screens.DebugScreen
 import vidyullekha.keyboard.settings.screens.DictionaryScreen
@@ -78,6 +79,7 @@ fun SettingsNavHost(
                 onClickLanguage = { navController.navigate(SettingsDestination.Languages) },
                 onClickLayouts = { navController.navigate(SettingsDestination.Layouts) },
                 onClickDictionaries = { navController.navigate(SettingsDestination.Dictionaries) },
+                onClickBackupRestore = { navController.navigate(SettingsDestination.BackupRestore) },
                 onClickBack = ::goBack,
             )
         }
@@ -104,6 +106,9 @@ fun SettingsNavHost(
         }
         composable(SettingsDestination.Advanced) {
             AdvancedSettingsScreen(onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.BackupRestore) {
+            BackupRestoreScreen(onClickBack = ::goBack)
         }
         composable(SettingsDestination.Debug) {
             DebugScreen(onClickBack = ::goBack)
@@ -154,6 +159,7 @@ object SettingsDestination {
     const val DataGathering = "data_gathering" // remove when data gathering phase is done (end of 2026 latest)
     const val DataReview = "data_review" // remove when data gathering phase is done (end of 2026 latest)
     const val Advanced = "advanced"
+    const val BackupRestore = "backup_restore"
     const val Debug = "debug"
     const val Appearance = "appearance"
     const val Colors = "colors/"

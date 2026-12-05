@@ -39,6 +39,7 @@ import vidyullekha.keyboard.keyboard.internal.KeyboardState;
 import vidyullekha.keyboard.keyboard.internal.LayoutDirective;
 import vidyullekha.keyboard.keyboard.internal.ShiftMode;
 import vidyullekha.keyboard.keyboard.internal.keyboard_parser.EmojiParserKt;
+import vidyullekha.keyboard.keyboard.internal.keyboard_parser.LayoutParser;
 import vidyullekha.keyboard.latin.CapsMode;
 import vidyullekha.keyboard.latin.InputView;
 import vidyullekha.keyboard.latin.KeyboardWrapperView;
@@ -155,7 +156,9 @@ public final class KeyboardSwitcher {
                              @Nullable RecapitalizeMode currentRecapitalizeState, KeyboardLayoutSet.InternalAction internalAction) {
         KeyboardLayoutSet.Builder builder = new KeyboardLayoutSet.Builder(mThemeContext, editorInfo, settingsValues);
         int keyboardWidth = ResourceUtils.getKeyboardWidth(mThemeContext, settingsValues);
-        int keyboardHeight = ResourceUtils.getKeyboardHeight(mThemeContext.getResources(), settingsValues);
+        boolean tall = LayoutParser.alphabetContentRowCount(mThemeContext,
+                mRichImm.getCurrentSubtype().getMainLayoutName(), settingsValues.mShowsNumberRow) >= 4;
+        int keyboardHeight = ResourceUtils.getKeyboardHeight(mThemeContext.getResources(), settingsValues, tall);
         mKeyboardLayoutSet = builder.setKeyboardGeometry(keyboardWidth, keyboardHeight)
                 .setSubtype(mRichImm.getCurrentSubtype())
                 .setInternalAction(internalAction)
@@ -166,8 +169,12 @@ public final class KeyboardSwitcher {
             Log.e(TAG, "loading keyboard failed: " + e.getKeyboardId(), e.getCause());
             try {
                 InputMethodSubtype defaults = SubtypeUtilsAdditional.INSTANCE.createDefaultSubtype(mRichImm.getCurrentSubtypeLocale());
+                RichInputMethodSubtype fallback = RichInputMethodSubtype.Companion.get(defaults);
+                boolean fallbackTall = LayoutParser.alphabetContentRowCount(mThemeContext,
+                        fallback.getMainLayoutName(), settingsValues.mShowsNumberRow) >= 4;
+                keyboardHeight = ResourceUtils.getKeyboardHeight(mThemeContext.getResources(), settingsValues, fallbackTall);
                 mKeyboardLayoutSet = builder.setKeyboardGeometry(keyboardWidth, keyboardHeight)
-                        .setSubtype(RichInputMethodSubtype.Companion.get(defaults))
+                        .setSubtype(fallback)
                         .build();
                 mState.onLoadKeyboard(currentAutoCapsState, currentRecapitalizeState, false);
                 showToast("error loading the keyboard, falling back to defaults", false);

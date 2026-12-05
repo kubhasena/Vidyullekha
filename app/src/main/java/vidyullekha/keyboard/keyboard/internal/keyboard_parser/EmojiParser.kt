@@ -77,7 +77,7 @@ fun getEmojiKeyDimensions(params: KeyboardParams, context: Context): Pair<Float,
     // we also ignore side padding for key width, and prefer fewer keys per row over narrower keys
     val defaultKeyWidth = ResourceUtils.getDefaultKeyboardWidth(context) * params.mDefaultKeyWidth
     var keyWidth = defaultKeyWidth * sqrt(Settings.getValues().mKeyboardHeightScale)
-    val defaultKeyboardHeight = ResourceUtils.getDefaultKeyboardHeight(context.resources, false)
+    val defaultKeyboardHeight = ResourceUtils.getDefaultKeyboardHeight(context.resources)
     val defaultBottomPadding = context.resources.getFraction(
         R.fraction.config_keyboard_bottom_padding_holo, defaultKeyboardHeight, defaultKeyboardHeight
     )

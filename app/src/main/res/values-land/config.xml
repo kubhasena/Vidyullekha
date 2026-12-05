@@ -11,7 +11,7 @@
 
     <!-- Preferable keyboard height in absolute scale: 1.100in -->
     <!-- This config_default_keyboard_height value should match with keyboard-heights.xml -->
-    <dimen name="config_default_keyboard_height">176.0dp</dimen>
+    <dimen name="config_default_keyboard_height">162.2dp</dimen>
     <fraction name="config_min_keyboard_height">45%p</fraction>
 
     <!-- key_height + key_bottom_gap = config_popup_keys_keyboard_key_height -->

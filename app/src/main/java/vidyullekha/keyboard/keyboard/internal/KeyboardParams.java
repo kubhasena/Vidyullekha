@@ -52,6 +52,10 @@ public class KeyboardParams {
     public int mBottomPadding;
     public int mLeftPadding;
     public int mRightPadding;
+    /** Spacebar-row slot in px, including that row's vertical gap. Layout-independent. */
+    public int mPinnedBottomRowHeight;
+    /** Compact 4-row key height (excluding vertical gap) used as the baseline for label scaling. */
+    public int mCompactKeyHeight;
 
     @Nullable
     public KeyVisualAttributes mKeyVisualAttributes;
@@ -225,10 +229,11 @@ public class KeyboardParams {
             final int width = mId.getWidth();
             mOccupiedHeight = height;
             mOccupiedWidth = width;
+            final int paddingBase = ResourceUtils.getPaddingBaseHeight(context.getResources(), sv, height);
             mTopPadding = (int) keyboardAttr.getFraction(
-                    R.styleable.Keyboard_keyboardTopPadding, height, height, 0);
+                    R.styleable.Keyboard_keyboardTopPadding, paddingBase, paddingBase, 0);
             mBottomPadding = (int) (keyboardAttr.getFraction(
-                    R.styleable.Keyboard_keyboardBottomPadding, height, height, 0)
+                    R.styleable.Keyboard_keyboardBottomPadding, paddingBase, paddingBase, 0)
                     * sv.mBottomPaddingScale);
             mLeftPadding = (int) (keyboardAttr.getFraction(
                     R.styleable.Keyboard_keyboardLeftPadding, width, width, 0)
@@ -250,9 +255,17 @@ public class KeyboardParams {
             mRelativeVerticalGap = keyboardAttr.getFraction(
                     R.styleable.Keyboard_verticalGap, 1, 1, 0) * sv.mKeyGapScale;
             mHorizontalGap = (int) (mRelativeHorizontalGap * width);
-            mVerticalGap = (int) (mRelativeVerticalGap * height);
+            mVerticalGap = (int) (mRelativeVerticalGap * paddingBase);
 
             mBaseHeight = mOccupiedHeight - mTopPadding - mBottomPadding + mVerticalGap;
+            final int compactBaseHeight = Math.max(1, paddingBase - mTopPadding - mBottomPadding + mVerticalGap);
+            mPinnedBottomRowHeight = ResourceUtils.getPinnedBottomRowHeight(
+                    compactBaseHeight, sv.mBottomRowScale);
+            if (mId != null && (mId.getElement().isAlphaOrSymbol() || mId.getElement().isBottomRow())) {
+                mCompactKeyHeight = Math.max(1, (compactBaseHeight - mPinnedBottomRowHeight) / 3 - mVerticalGap);
+            } else {
+                mCompactKeyHeight = 0;
+            }
             mDefaultRowHeight = ResourceUtils.getDimensionOrFraction(keyboardAttr,
                     R.styleable.Keyboard_rowHeight, 1, 1f / DEFAULT_KEYBOARD_ROWS);
             if (mDefaultRowHeight > 1) { // can be absolute size, in that case will be > 1

@@ -187,7 +187,7 @@ class KeyboardLayoutSet internal constructor(private val mContext: Context, priv
                 builder.params.emojiSearchAvailable = getLocalesWithEmojiDicts(context).isNotEmpty()
                 val width = ResourceUtils.getKeyboardWidth(context, Settings.getValues())
                 // actually the keyboard does not have full height, but at this point we use it to get correct key heights
-                val height = ResourceUtils.getKeyboardHeight(context.resources, Settings.getValues())
+                val height = ResourceUtils.getKeyboardHeight(context, Settings.getValues())
                 builder.setKeyboardGeometry(width, height)
                 builder.setSubtype(getInstance().currentSubtype)
                 return builder.build()

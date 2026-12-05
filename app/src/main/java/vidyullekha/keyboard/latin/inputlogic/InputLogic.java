@@ -247,22 +247,24 @@ public final class InputLogic {
                 SystemClock.uptimeMillis(), mSpaceState,
                 getActualCapsMode(settingsValues, keyboardCapsMode));
         mConnection.beginBatchEdit();
-        CharSequence textBefore = mConnection.getTextBeforeCursor(64, 0);
-        if (textBefore == null) textBefore = "";
-        final BrahmicEdit brahmicEdit = BrahmicInput.applyInsert(textBefore, rawText, brahmicConfig(settingsValues));
-        if (brahmicEdit != null) {
-            // text input never leaves a composing word behind, and the caller goes on to finish any
-            // composition in the connection without telling the word composer about it
-            if (mWordComposer.isComposingWord()) {
-                mConnection.finishComposingText();
-                resetComposingState(false /* alsoResetLastComposedWord */);
+        if (!event.isLiteral()) {
+            CharSequence textBefore = mConnection.getTextBeforeCursor(64, 0);
+            if (textBefore == null) textBefore = "";
+            final BrahmicEdit brahmicEdit = BrahmicInput.applyInsert(textBefore, rawText, brahmicConfig(settingsValues));
+            if (brahmicEdit != null) {
+                // text input never leaves a composing word behind, and the caller goes on to finish any
+                // composition in the connection without telling the word composer about it
+                if (mWordComposer.isComposingWord()) {
+                    mConnection.finishComposingText();
+                    resetComposingState(false /* alsoResetLastComposedWord */);
+                }
+                applyBrahmicEdit(brahmicEdit, settingsValues, inputTransaction, false /* mayStartComposing */);
+                mConnection.endBatchEdit();
+                mSpaceState = SpaceState.NONE;
+                mWordBeingCorrectedByCursor = null;
+                inputTransaction.requireShiftUpdate(InputTransaction.SHIFT_UPDATE_NOW);
+                return inputTransaction;
             }
-            applyBrahmicEdit(brahmicEdit, settingsValues, inputTransaction, false /* mayStartComposing */);
-            mConnection.endBatchEdit();
-            mSpaceState = SpaceState.NONE;
-            mWordBeingCorrectedByCursor = null;
-            inputTransaction.requireShiftUpdate(InputTransaction.SHIFT_UPDATE_NOW);
-            return inputTransaction;
         }
         if (GestureDataGatheringKt.useBackgroundGathering && mConnection.hasSelection())
             BackgroundGatheringCache.INSTANCE.onEditSelection(mConnection.getSelectedText(0), mConnection.getTextBeforeCursor(40, 0), mConnection.getTextAfterCursor(40, 0));
@@ -283,7 +285,7 @@ public final class InputLogic {
             resetComposingState(true /* alsoResetLastComposedWord */);
         }
         handler.postUpdateSuggestionStrip(SuggestedWords.INPUT_STYLE_TYPING);
-        final String text = performSpecificTldProcessingOnTextInput(rawText);
+        final String text = event.isLiteral() ? rawText : performSpecificTldProcessingOnTextInput(rawText);
         if (SpaceState.PHANTOM == mSpaceState) {
             insertAutomaticSpaceIfOptionsAndTextAllow(settingsValues);
         }
@@ -296,6 +298,7 @@ public final class InputLogic {
         mWordBeingCorrectedByCursor = null;
         inputTransaction.setDidAffectContents();
         inputTransaction.requireShiftUpdate(InputTransaction.SHIFT_UPDATE_NOW);
+        updateBrahmicVowelLabelsIfNeeded(settingsValues);
         return inputTransaction;
     }
 
@@ -897,7 +900,7 @@ public final class InputLogic {
                 KeyboardSwitcher.getInstance().toggleSplitKeyboardMode();
                 break;
             case KeyCode.TIMESTAMP:
-                mLatinIME.onTextInput(TimestampKt.getTimestamp(mLatinIME));
+                mLatinIME.onLiteralTextInput(TimestampKt.getTimestamp(mLatinIME));
                 break;
             case KeyCode.EMOJI_SEARCH:
                 commitTyped(sv, LastComposedWord.NOT_A_SEPARATOR);
@@ -2895,6 +2898,9 @@ public final class InputLogic {
     }
 
     private Event maybeRewriteBrahmicInsert(final SettingsValues settingsValues, final Event event) {
+        if (event.isLiteral()) {
+            return event;
+        }
         if (event.isFunctionalKeyEvent() && event.getKeyCode() != KeyCode.MULTIPLE_CODE_POINTS) {
             return event;
         }

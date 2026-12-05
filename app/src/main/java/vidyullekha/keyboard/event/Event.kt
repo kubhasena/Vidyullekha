@@ -76,6 +76,8 @@ class Event private constructor(
 
     val isCombining: Boolean get() = 0 != FLAG_COMBINING and flags
 
+    val isLiteral: Boolean get() = 0 != FLAG_LITERAL and flags
+
     val isGesture: Boolean get() = EVENT_TYPE_GESTURE == eventType
 
     // Returns whether this is a fake key press from the suggestion strip. This happens with
@@ -138,6 +140,8 @@ class Event private constructor(
         private const val FLAG_CONSUMED = 0x4
         // This event is a combining character, usually a hangul input.
         private const val FLAG_COMBINING = 0x8
+        // This event inserts literal text (e.g., clipboard paste) without Brahmic or TLD rewriting.
+        private const val FLAG_LITERAL = 0x10
 
         @JvmStatic
         fun createSoftwareKeypressEvent(codePoint: Int, keyCode: Int, metaState: Int, x: Int, y: Int, isKeyRepeat: Boolean) =
@@ -249,6 +253,10 @@ class Event private constructor(
         @JvmStatic
         fun createSoftwareTextEvent(text: CharSequence, keyCode: Int, nextEvent: Event? = null) =
             Event(eventType = EVENT_TYPE_SOFTWARE_GENERATED_STRING, text = text, keyCode = keyCode, nextEvent = nextEvent)
+
+        @JvmStatic
+        fun createLiteralTextEvent(text: CharSequence, keyCode: Int) =
+            Event(eventType = EVENT_TYPE_SOFTWARE_GENERATED_STRING, text = text, keyCode = keyCode, flags = FLAG_LITERAL)
 
         /**
          * Creates an input event representing the manual pick of a punctuation suggestion.

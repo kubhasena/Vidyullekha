@@ -67,6 +67,8 @@ public class Keyboard {
 
     public final int mMostCommonKeyHeight;
     public final int mMostCommonKeyWidth;
+    public final int mCompactKeyHeight;
+    public final int mPinnedBottomRowHeight;
 
     /** Popup keys keyboard template */
     public final int mPopupKeysTemplate;
@@ -100,6 +102,8 @@ public class Keyboard {
         mBaseWidth = params.mBaseWidth;
         mMostCommonKeyHeight = params.mMostCommonKeyHeight;
         mMostCommonKeyWidth = params.mMostCommonKeyWidth;
+        mCompactKeyHeight = params.mCompactKeyHeight;
+        mPinnedBottomRowHeight = params.mPinnedBottomRowHeight;
         mPopupKeysTemplate = params.mPopupKeysTemplate;
         mMaxPopupKeysKeyboardColumn = params.mMaxPopupKeysKeyboardColumn;
         mKeyVisualAttributes = params.mKeyVisualAttributes;
@@ -126,6 +130,8 @@ public class Keyboard {
         mBaseWidth = keyboard.mBaseWidth;
         mMostCommonKeyHeight = keyboard.mMostCommonKeyHeight;
         mMostCommonKeyWidth = keyboard.mMostCommonKeyWidth;
+        mCompactKeyHeight = keyboard.mCompactKeyHeight;
+        mPinnedBottomRowHeight = keyboard.mPinnedBottomRowHeight;
         mPopupKeysTemplate = keyboard.mPopupKeysTemplate;
         mMaxPopupKeysKeyboardColumn = keyboard.mMaxPopupKeysKeyboardColumn;
         mKeyVisualAttributes = keyboard.mKeyVisualAttributes;

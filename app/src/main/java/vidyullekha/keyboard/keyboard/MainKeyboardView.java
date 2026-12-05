@@ -312,8 +312,10 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
         mPopupKeysKeyboardCache.clear();
 
         mSpaceKey = keyboard.getKey(Constants.CODE_SPACE);
-        final int keyHeight = keyboard.mMostCommonKeyHeight - keyboard.mVerticalGap;
-        mLanguageOnSpacebarTextSize = keyHeight * mLanguageOnSpacebarTextRatio;
+        final int spaceKeyHeight = (mSpaceKey != null && mSpaceKey.getHeight() > 0)
+                ? mSpaceKey.getHeight()
+                : (keyboard.mMostCommonKeyHeight - keyboard.mVerticalGap);
+        mLanguageOnSpacebarTextSize = spaceKeyHeight * mLanguageOnSpacebarTextRatio * mKeyScaleForText;
 
         if (AccessibilityUtils.Companion.getInstance().isAccessibilityEnabled()) {
             if (mAccessibilityDelegate == null) {

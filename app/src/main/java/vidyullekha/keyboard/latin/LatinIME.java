@@ -1440,9 +1440,19 @@ public class LatinIME extends InputMethodService implements
     }
 
     public void onTextInput(@Nullable String rawText) {
+        onTextInput(rawText, false);
+    }
+
+    public void onLiteralTextInput(@Nullable String rawText) {
+        onTextInput(rawText, true);
+    }
+
+    private void onTextInput(@Nullable String rawText, final boolean literal) {
         if (rawText == null) return;
         // TODO: have the keyboard pass the correct key code when we need it.
-        Event event = Event.createSoftwareTextEvent(rawText, KeyCode.MULTIPLE_CODE_POINTS, null);
+        Event event = literal
+                ? Event.createLiteralTextEvent(rawText, KeyCode.MULTIPLE_CODE_POINTS)
+                : Event.createSoftwareTextEvent(rawText, KeyCode.MULTIPLE_CODE_POINTS, null);
         InputTransaction completeInputTransaction = mInputLogic.onTextInput(mSettings.getCurrent(),
             event, mKeyboardSwitcher.getKeyboardCapsMode(), mHandler);
         updateStateAfterInputTransaction(completeInputTransaction);
@@ -1764,7 +1774,7 @@ public class LatinIME extends InputMethodService implements
             } else {
                 mHandler.postDelayed(mKeyboardSwitcher::setEmojiKeyboard, 100);
                 if (intent.hasExtra(EmojiSearchActivity.EMOJI_KEY)) {
-                     onTextInput(intent.getStringExtra(EmojiSearchActivity.EMOJI_KEY));
+                     onLiteralTextInput(intent.getStringExtra(EmojiSearchActivity.EMOJI_KEY));
                 }
             }
         }

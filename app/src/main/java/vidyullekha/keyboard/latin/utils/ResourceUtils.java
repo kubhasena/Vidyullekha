@@ -19,7 +19,9 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.WindowMetrics;
 
+import vidyullekha.keyboard.keyboard.internal.keyboard_parser.LayoutParser;
 import vidyullekha.keyboard.latin.R;
+import vidyullekha.keyboard.latin.RichInputMethodManager;
 import vidyullekha.keyboard.latin.settings.SettingsValues;
 
 public final class ResourceUtils {
@@ -59,35 +61,75 @@ public final class ResourceUtils {
         return windowBounds.width() - insets.left - insets.right;
     }
 
-    public static int getSecondaryKeyboardHeight(final Resources res, final SettingsValues settingsValues) {
-        final int keyboardHeight = getKeyboardHeight(res, settingsValues);
+    public static int getSecondaryKeyboardHeight(final Context ctx, final SettingsValues settingsValues) {
+        final int keyboardHeight = getKeyboardHeight(ctx, settingsValues);
         if (settingsValues.mToolbarMode == ToolbarMode.HIDDEN && ! settingsValues.mToolbarHidingGlobal) {
             // Small adjustment to match the height of the main keyboard which has a hidden strip container.
-            return keyboardHeight - (int) res.getDimension(R.dimen.config_suggestions_strip_height);
+            return keyboardHeight - (int) ctx.getResources().getDimension(R.dimen.config_suggestions_strip_height);
         }
         return keyboardHeight;
     }
 
+    public static int getKeyboardHeight(final Context ctx, final SettingsValues settingsValues) {
+        return getKeyboardHeight(ctx.getResources(), settingsValues, isTallKeyboard(ctx, settingsValues));
+    }
+
     public static int getKeyboardHeight(Resources res, SettingsValues settingsValues) {
+        return getKeyboardHeight(res, settingsValues, false);
+    }
+
+    public static int getKeyboardHeight(Resources res, SettingsValues settingsValues, boolean tall) {
         if (settingsValues.mIsFloatingKeyboard) {
             return settingsValues.mFloatingHeight;
         }
-        int defaultKeyboardHeight = getDefaultKeyboardHeight(res, settingsValues.mShowsNumberRow);
-        return (int)(defaultKeyboardHeight * settingsValues.mKeyboardHeightScale);
+        final int compact = getCompactKeyboardHeight(res, settingsValues);
+        if (!tall) {
+            return compact;
+        }
+        final int tallHeight = Math.round(compact * TALL_KEYBOARD_HEIGHT_SCALE);
+        final int maxKeyboardHeight = getMaxKeyboardHeight(res);
+        // Don't grow past the screen cap, and don't shrink below compact if the user already scaled up.
+        return Math.min(tallHeight, Math.max(compact, maxKeyboardHeight));
     }
 
     /** Extra-row alphabet layouts share this IME height relative to the 4-row box. */
-    public static final float TALL_KEYBOARD_HEIGHT_SCALE = 1.16f;
+    public static final float TALL_KEYBOARD_HEIGHT_SCALE = 1.15f;
 
     /** 4-row IME box from appearance settings only: no number row, no layout. */
-    public static int getFourRowKeyboardHeight(Resources res, SettingsValues settingsValues) {
-        return (int) (getDefaultKeyboardHeight(res, false) * settingsValues.mKeyboardHeightScale);
+    public static int getCompactKeyboardHeight(Resources res, SettingsValues settingsValues) {
+        return (int) (getDefaultKeyboardHeight(res) * settingsValues.mKeyboardHeightScale);
     }
 
-    /** Functional bottom-row height in px: four-row box / (4 / bottom-row scale). Layout-independent. */
-    public static int getPinnedBottomRowHeight(Resources res, SettingsValues settingsValues) {
-        final float k = Math.max(3f, Math.min(7f, 4f / settingsValues.mBottomRowScale));
-        return Math.max(1, Math.round(getFourRowKeyboardHeight(res, settingsValues) / k));
+    /**
+     * Padding and gaps stay at compact size so the spacebar strip does not creep when the IME grows.
+     * Floating keyboards use their own occupied height as the base.
+     */
+    public static int getPaddingBaseHeight(Resources res, SettingsValues settingsValues, int occupiedHeight) {
+        if (settingsValues.mIsFloatingKeyboard) {
+            return occupiedHeight;
+        }
+        return getCompactKeyboardHeight(res, settingsValues);
+    }
+
+    /** Spacebar-row slot (includes that row's vertical gap) on the compact 4-row key area. */
+    public static int getPinnedBottomRowHeight(final int compactBaseHeight, final float bottomRowScale) {
+        return Math.max(1, Math.round(compactBaseHeight / 4f * bottomRowScale));
+    }
+
+    public static boolean isTallKeyboard(final Context ctx, final SettingsValues settingsValues) {
+        if (settingsValues.mIsFloatingKeyboard) {
+            return false;
+        }
+        final String layoutName;
+        if (!RichInputMethodManager.isInitialized()) {
+            return settingsValues.mShowsNumberRow;
+        }
+        try {
+            layoutName = RichInputMethodManager.getInstance().getCurrentSubtype().getMainLayoutName();
+        } catch (final RuntimeException e) {
+            return settingsValues.mShowsNumberRow;
+        }
+        return LayoutParser.alphabetContentRowCount(ctx, layoutName, settingsValues.mShowsNumberRow) >= 4;
     }
 
     public static int getMaxKeyboardHeight(final Resources res) {
@@ -96,9 +138,9 @@ public final class ResourceUtils {
                 R.fraction.config_max_keyboard_height, dm.heightPixels, dm.heightPixels);
     }
 
-    public static int getDefaultKeyboardHeight(final Resources res, final boolean showsNumberRow) {
+    public static int getDefaultKeyboardHeight(final Resources res) {
         final DisplayMetrics dm = res.getDisplayMetrics();
-        final float keyboardHeight = res.getDimension(R.dimen.config_default_keyboard_height) * (showsNumberRow ? 1.33f : 1f);
+        final float keyboardHeight = res.getDimension(R.dimen.config_default_keyboard_height);
         final float maxKeyboardHeight = getMaxKeyboardHeight(res);
         float minKeyboardHeight = res.getFraction(
                 R.fraction.config_min_keyboard_height, dm.heightPixels, dm.heightPixels);

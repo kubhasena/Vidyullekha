@@ -857,6 +857,45 @@ class InputLogicTest {
         assertEquals("क्त्क्त्", textBeforeCursor)
     }
 
+    @Test fun brahmicPhoneticLiteralTextInputIsNotRewritten() {
+        setBrahmicMode(2)
+        setBrahmicLayoutVowels(mapOf(
+            0x0906 to BrahmicVowelSlot.UNSHIFTED,
+            0x093E to BrahmicVowelSlot.POPUP_MAIN,
+            0x0907 to BrahmicVowelSlot.UNSHIFTED,
+            0x093F to BrahmicVowelSlot.POPUP_MAIN,
+        ))
+        latinIME.onLiteralTextInput("कमल किताब काम")
+        handleMessages()
+        checkConnectionConsistency()
+        assertEquals("कमल किताब काम", textBeforeCursor)
+
+        setText("")
+        latinIME.mKeyboardActionListener.onLiteralTextInput("विद्युल्लेख")
+        handleMessages()
+        checkConnectionConsistency()
+        assertEquals("विद्युल्लेख", textBeforeCursor)
+    }
+
+    @Test fun brahmicContextualLiteralTextInputAfterConsonantIsNotRewritten() {
+        setBrahmicMode(1)
+        input('क')
+        latinIME.onLiteralTextInput("आ किताब")
+        handleMessages()
+        checkConnectionConsistency()
+        assertEquals("कआ किताब", textBeforeCursor)
+    }
+
+    @Test fun brahmicPhoneticLiteralTextInputAfterDeadConsonantIsNotRewritten() {
+        setBrahmicMode(2)
+        input('क')
+        assertEquals("क्", textBeforeCursor)
+        latinIME.onLiteralTextInput("कमल")
+        handleMessages()
+        checkConnectionConsistency()
+        assertEquals("क्कमल", textBeforeCursor)
+    }
+
     // ------- helper functions ---------
 
     // should be called before every test, so the same state is guaranteed

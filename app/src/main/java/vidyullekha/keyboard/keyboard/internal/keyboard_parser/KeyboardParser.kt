@@ -29,7 +29,6 @@ import vidyullekha.keyboard.latin.utils.splitAt
 import vidyullekha.keyboard.latin.utils.sumOf
 import kotlin.math.abs
 import kotlin.math.min
-import kotlin.math.roundToInt
 
 /**
  * Abstract parser class that handles creation of keyboard from [KeyData] arranged in rows,
@@ -85,32 +84,51 @@ class KeyboardParser(private val params: KeyboardParams, private val context: Co
         }
         val baseKeys = LayoutParser.parseLayout(layoutType, params, context)
         val keysInRows = createRows(baseKeys)
-        val heightRescale: Float
+        applyRowHeights(keysInRows)
+        return keysInRows
+    }
+
+    /**
+     * Pin the spacebar row to the compact 4-row slot, then split leftover height among the rows
+     * above. Remainder pixels from division go to the top content row so the spacebar does not move.
+     */
+    private fun applyRowHeights(keysInRows: ArrayList<ArrayList<KeyParams>>) {
+        val rows = keysInRows.filter { it.isNotEmpty() }
+        if (rows.isEmpty() || params.mBaseHeight <= 0) return
+        val pinBottom = params.mId.element.takesFunctionalKeys || params.mId.element.isBottomRow
         if (params.mId.element.isBottomRow) {
-            heightRescale = 4f
-            // to have same height as alpha keyboard we act as if we had the default number of rows
-            val virtualRows = if (Settings.getValues().mShowsNumberRow) 5 else 4 // determine from Settings, because it's not actually in params for bottom rows
-            // params rescale is not perfect, especially mTopPadding may cause 1 pixel offsets because it's already been converted to int once
-            params.mOccupiedHeight /= virtualRows
-            params.mBaseHeight /= virtualRows
-            params.mTopPadding = (params.mTopPadding.toDouble() / virtualRows).roundToInt()
+            params.mTopPadding = 0
+            params.mBaseHeight = params.mPinnedBottomRowHeight
+            params.mOccupiedHeight = params.mPinnedBottomRowHeight + params.mBottomPadding - params.mVerticalGap
+        }
+        val n = rows.size
+        val slots = IntArray(n)
+        if (pinBottom && n == 1) {
+            slots[0] = params.mBaseHeight
+        } else if (pinBottom && n >= 2) {
+            val minContent = n - 1
+            val bottom = min(params.mPinnedBottomRowHeight, params.mBaseHeight - minContent)
+            val remaining = params.mBaseHeight - bottom
+            val content = remaining / (n - 1)
+            val remainder = remaining - content * (n - 1)
+            for (i in 0 until n - 1) {
+                slots[i] = content + if (i == 0) remainder else 0
+            }
+            slots[n - 1] = bottom
         } else {
-            // rescale height if we have anything but the usual 4 rows
-            heightRescale = if (keysInRows.size != 4) 4f / keysInRows.size else 1f
-        }
-        if (heightRescale != 1f) {
-            keysInRows.forEach { row -> row.forEach { it.mHeight *= heightRescale } }
-        }
-        // rescale without changing keyboard height
-        if (params.mId.element.takesFunctionalKeys) {
-            val bottomRowScale = Settings.getValues().mBottomRowScale
-            val otherRowScale = (keysInRows.size - bottomRowScale) / (keysInRows.size - 1)
-            keysInRows.forEachIndexed { i, row ->
-                row.forEach { it.mHeight *= if (i == keysInRows.lastIndex) bottomRowScale else otherRowScale }
+            val each = params.mBaseHeight / n
+            val remainder = params.mBaseHeight - each * n
+            for (i in 0 until n) {
+                slots[i] = each + if (i == 0) remainder else 0
             }
         }
-
-        return keysInRows
+        var index = 0
+        keysInRows.forEach { row ->
+            if (row.isEmpty()) return@forEach
+            val relative = slots[index].toFloat() / params.mBaseHeight
+            row.forEach { it.mHeight = relative }
+            index++
+        }
     }
 
     private fun createRows(baseKeys: MutableList<MutableList<KeyData>>): ArrayList<ArrayList<KeyParams>> {
