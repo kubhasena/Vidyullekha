@@ -1,4 +1,5 @@
 import com.android.build.api.variant.ApplicationVariant
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -22,18 +23,59 @@ android {
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
 
+    val keystorePropertiesText = providers.fileContents(
+        rootProject.layout.projectDirectory.file("keystore.properties")
+    ).asText.orNull
+    val keystoreProperties = Properties().apply {
+        if (keystorePropertiesText != null) {
+            load(keystorePropertiesText.reader())
+        }
+    }
+    val releaseStoreFilePath = providers.environmentVariable("KEYSTORE_FILE").orNull
+        ?: keystoreProperties.getProperty("storeFile")
+    val releaseStorePassword = providers.environmentVariable("KEYSTORE_PASSWORD").orNull
+        ?: keystoreProperties.getProperty("storePassword")
+    val releaseKeyAlias = providers.environmentVariable("KEY_ALIAS").orNull
+        ?: keystoreProperties.getProperty("keyAlias")
+    val releaseKeyPassword = providers.environmentVariable("KEY_PASSWORD").orNull
+        ?: keystoreProperties.getProperty("keyPassword")
+    val hasReleaseSigning = !releaseStoreFilePath.isNullOrBlank()
+        && !releaseStorePassword.isNullOrBlank()
+        && !releaseKeyAlias.isNullOrBlank()
+        && !releaseKeyPassword.isNullOrBlank()
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFilePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = false
             isDebuggable = false
             isJniDebuggable = false
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
         create("nouserlib") { // same as release, but does not allow the user to provide a library
             isMinifyEnabled = true
             isShrinkResources = false
             isDebuggable = false
             isJniDebuggable = false
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
         debug {
             // "normal" debug has minify for smaller APK to fit the GitHub 25 MB limit when zipped

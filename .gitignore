@@ -17,3 +17,6 @@ tools/*.txt
 *.sh
 *.apk
 *.idsig
+keystore.properties
+*.jks
+*.keystore
